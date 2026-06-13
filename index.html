@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Watch Keyboard</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    -webkit-tap-highlight-color:transparent;
+}
+
+body{
+    background:#000;
+    color:#fff;
+    font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+}
+
+#display{
+    margin:8px;
+    padding:12px;
+    min-height:70px;
+    background:#111;
+    border-radius:18px;
+    font-size:18px;
+    word-break:break-word;
+    overflow-y:auto;
+}
+
+.cursor{
+    animation:blink 1s infinite;
+}
+
+@keyframes blink{
+    50%{opacity:0;}
+}
+
+#suggestions{
+    flex:1;
+    overflow-y:auto;
+    margin:0 8px;
+    border-radius:18px;
+    background:#0d0d0d;
+    scroll-behavior:smooth;
+}
+
+.item{
+    min-height:56px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:22px;
+    border-bottom:1px solid #1a1a1a;
+}
+
+.item.selected{
+    background:#1d1d1f;
+    font-weight:bold;
+    font-size:26px;
+}
+
+#buttons{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:6px;
+    padding:8px;
+}
+
+button{
+    border:none;
+    border-radius:16px;
+    background:#1d1d1f;
+    color:white;
+    font-size:18px;
+    height:52px;
+}
+
+button:active{
+    transform:scale(0.95);
+}
+</style>
+</head>
+<body>
+
+<div id="display">
+<span id="text"></span><span class="cursor">|</span>
+</div>
+
+<div id="suggestions"></div>
+
+<div id="buttons">
+    <button onclick="backspace()">⌫</button>
+    <button onclick="setMode('letters')">ABC</button>
+    <button onclick="setMode('numbers')">123</button>
+    <button onclick="finish()">✓</button>
+</div>
+
+<script>
+
+let text = "";
+let mode = "words";
+let selectedIndex = 0;
+
+const words = [
+"Hallo","Haus","Heute","Hamburg","Handy","Hafen","Hund","Bus","Zug",
+"Bahnhof","Schule","Auto","Mercedes","Solaris","Citaro","Danke",
+"Bitte","Ja","Nein","Okay","Unterwegs","Morgen","Abend","Tag",
+"Nacht","Cool","Mega","Perfekt","Apple","Watch","Shortcut"
+];
+
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜabcdefghijklmnopqrstuvwxyzäöüß".split("");
+const numbers = "0123456789.,!?@#€%&+-=()".split("");
+
+const suggestions = document.getElementById("suggestions");
+const textField = document.getElementById("text");
+
+function updateText(){
+    textField.textContent = text;
+}
+
+function setMode(newMode){
+    mode = newMode;
+    selectedIndex = 0;
+    render();
+}
+
+function getItems(){
+
+    if(mode === "letters") return letters;
+    if(mode === "numbers") return numbers;
+
+    const lastWord = text.split(" ").pop().toLowerCase();
+
+    if(!lastWord) return words;
+
+    const filtered = words.filter(w =>
+        w.toLowerCase().startsWith(lastWord)
+    );
+
+    return filtered.length ? filtered : words;
+}
+
+function render(){
+
+    const items = getItems();
+
+    suggestions.innerHTML = "";
+
+    items.forEach((item,index)=>{
+
+        const div = document.createElement("div");
+
+        div.className =
+            index === selectedIndex
+            ? "item selected"
+            : "item";
+
+        div.textContent = item;
+
+        div.onclick = () => insert(item);
+
+        suggestions.appendChild(div);
+
+    });
+
+}
+
+function insert(value){
+
+    if(mode === "letters" || mode === "numbers"){
+
+        text += value;
+
+    }else{
+
+        const parts = text.trim().split(" ");
+
+        if(text.trim() === ""){
+
+            text = value + " ";
+
+        }else{
+
+            parts[parts.length - 1] = value;
+            text = parts.join(" ") + " ";
+
+        }
+
+    }
+
+    updateText();
+    render();
+}
+
+function backspace(){
+
+    text = text.slice(0,-1);
+
+    updateText();
+    render();
+}
+
+function finish(){
+
+    const encoded = encodeURIComponent(text.trim());
+
+    window.location.href =
+        "shortcuts://run-shortcut?name=WatchPRG&input=text&text=" +
+        encoded;
+}
+
+suggestions.addEventListener("scroll", () => {
+
+    const items =
+        [...document.querySelectorAll(".item")];
+
+    let closest = 0;
+    let best = Infinity;
+
+    items.forEach((item,index)=>{
+
+        const rect =
+            item.getBoundingClientRect();
+
+        const center =
+            rect.top + rect.height/2;
+
+        const distance =
+            Math.abs(center - window.innerHeight/2);
+
+        if(distance < best){
+
+            best = distance;
+            closest = index;
+
+        }
+
+    });
+
+    selectedIndex = closest;
+
+    items.forEach((item,index)=>{
+
+        item.classList.toggle(
+            "selected",
+            index === selectedIndex
+        );
+
+    });
+
+});
+
+updateText();
+render();
+
+</script>
+
+</body>
+</html>
